@@ -1,75 +1,56 @@
-//萝莉岛解锁 v3.0 极简版
-//屏蔽启动广告 + 解锁VIP
-
-//平台检测
-var PLAT = "";
-if (typeof $task !== "undefined") PLAT = "QX";
-else if (typeof $loon !== "undefined") PLAT = "Loon";
-else if (typeof $rocket !== "undefined") PLAT = "SR";
-else if (typeof $environment !== "undefined" && $environment["surge-version"]) PLAT = "Surge";
-
-//日志
-function log() {
-    var args = Array.prototype.slice.call(arguments);
-    console.log("[Lolii] " + args.join(" "));
-}
-
-//结束
-function done(obj) {
-    $done(obj || {});
-}
-
-//主逻辑
+//萝莉岛诊断脚本
 try {
     var url = "";
-    if (typeof $request !== "undefined" && $request.url) {
-        url = $request.url;
+    if (typeof $request !== "undefined" && $request.url) url = $request.url;
+
+    var body = "";
+    if (typeof $response !== "undefined") {
+        if ($response.body) body = $response.body;
+        else if ($response.bodyBytes) {
+            // bodyBytes 转字符串
+            var bytes = $response.bodyBytes;
+            if (typeof bytes === "string") body = bytes;
+            else {
+                var arr = new Uint8Array(bytes);
+                body = String.fromCharCode.apply(null, arr);
+            }
+        }
     }
 
-    log("URL:", url, "Platform:", PLAT);
+    // 发通知：脚本执行了
+    $notification.post(
+        "萝莉岛脚本执行",
+        "URL: " + url.substring(0, 60),
+        "body长度: " + body.length + " | 前200字: " + body.substring(0, 200)
+    );
 
-    //屏蔽广告
+    // 如果是 userinfo.php，尝试修改
+    if (url.indexOf("userinfo.php") > -1 && body.length > 0) {
+        try {
+            var data = JSON.parse(body);
+            if (data.userinfo) {
+                data.userinfo.vip = 1;
+                data.userinfo.diamonds = "9999";
+                data.userinfo.money = "999999";
+                data.userinfo.points = "9999";
+                data.userinfo.vipend = "2099-12-31";
+                data.vip = 1;
+                $done({body: JSON.stringify(data)});
+                return;
+            }
+        } catch(e) {
+            $notification.post("萝莉岛JSON解析失败", e.message, body.substring(0, 100));
+        }
+    }
+
+    // 广告拦截
     if (url.indexOf("newstartad.php") > -1) {
-        log("屏蔽广告");
-        done({body: '{"code":200,"data":[],"msg":"ok"}'});
+        $done({body: '{"code":200,"data":[],"msg":"ok"}'});
+        return;
     }
-    //解锁VIP
-    else if (url.indexOf("userinfo.php") > -1) {
-        log("解锁VIP");
-        var body = "";
-        if (typeof $response !== "undefined") {
-            body = $response.body || "";
-        }
-        log("原响应:", body.substring(0, 300));
 
-        if (!body) {
-            done({});
-            return;
-        }
-
-        var data = JSON.parse(body);
-
-        if (data.userinfo) {
-            var u = data.userinfo;
-            u.vip = 1;
-            u.vipend = "2099-12-31";
-            u.vipenddate = "2099-12-31";
-            u.vipdays = "36500";
-            u.diamonds = "9999";
-            u.money = "999999";
-            u.points = "9999";
-            if (u.activeUntil) u.activeUntil = 4102444800000;
-            log("已修改 VIP=1, diamonds=9999");
-        }
-        data.vip = 1;
-
-        done({body: JSON.stringify(data)});
-    }
-    //其他放行
-    else {
-        done({});
-    }
-} catch (e) {
-    log("ERROR:", e.message || String(e));
-    done({});
+    $done({});
+} catch(e) {
+    $notification.post("萝莉岛脚本异常", e.message, String(e.stack || "").substring(0, 200));
+    $done({});
 }
