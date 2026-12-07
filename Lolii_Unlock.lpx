@@ -1,10 +1,11 @@
 #!name=萝莉岛解锁
-#!desc=屏蔽启动广告 + 解锁VIP
+#!desc=屏蔽启动广告 + 解锁VIP（专业版）
+#!icon=https://raw.githubusercontent.com/fishdown/Icon/master/app/lolii.png
 #!author=lvyyyy12
 
 [Script]
-http-response ^https://lagh23ksapi\.cc/api/newstartad\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/ad_block.js, requires-body=true, timeout=10, tag=萝莉岛去广告
-http-response ^https://lagh23ksapi\.cc/api/userinfo\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/vip_unlock.js, requires-body=true, timeout=10, tag=萝莉岛VIP
+http-response ^https://lagh23ksapi\.cc/api/newstartad\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛去广告
+http-response ^https://lagh23ksapi\.cc/api/userinfo\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛VIP解锁
 
 [MITM]
 hostname = lagh23ksapi.cc
