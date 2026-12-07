@@ -3,9 +3,12 @@
 #!icon=https://raw.githubusercontent.com/fishdown/Icon/master/app/lolii.png
 #!author=lvyyyy12
 
+[Argument]
+logLevel = select, "info", "off", "error", "warn", "debug", "all", tag=日志级别
+
 [Script]
-http-response ^https://lagh23ksapi\.cc/api/newstartad\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛去广告
-http-response ^https://lagh23ksapi\.cc/api/userinfo\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛VIP解锁
+http-response ^https?:\/\/lagh23ksapi\.cc/api/newstartad\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛去广告, argument=logLevel={logLevel}
+http-response ^https?:\/\/lagh23ksapi\.cc/api/userinfo\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛VIP解锁, argument=logLevel={logLevel}
 
 [MITM]
 hostname = lagh23ksapi.cc
