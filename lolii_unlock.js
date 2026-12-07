@@ -1,5 +1,5 @@
 /**
- * 萝莉岛解锁 v2.0 - 专业版
+ * 萝莉岛解锁 v2.1 - 专业版
  * 功能：屏蔽启动广告 + 解锁VIP
  * 兼容：Surge / Loon / Stash / Shadowrocket / Quantumult X / Egern
  */
@@ -32,8 +32,7 @@
             args = args.flatMap(x => {
                 if (typeof x === "object") return [JSON.stringify(x)];
                 if (typeof x === "bigint" || typeof x === "number" || typeof x === "boolean") return [String(x)];
-                return String(x).split(/?
-/);
+                return String(x).split(/\r?\n/);
             });
             console.log(`${tag}${prefix} ${args.join(" ")}`);
         },
@@ -64,7 +63,10 @@
         } catch { return {}; }
     };
     const $argument = parseArg(globalThis.$argument);
-    if ($argument.logLevel) LOG.level = parseInt($argument.logLevel) || 3;
+    if ($argument.logLevel) {
+        const lvl = {off:0, error:1, warn:2, warning:2, info:3, debug:4, all:5}[$argument.logLevel.toLowerCase()];
+        if (lvl !== undefined) LOG.level = lvl;
+    }
     
     // ===== 统一结束函数 =====
     const done = obj => {
