@@ -4,8 +4,8 @@
 #!author=lvyyyy12
 
 [Script]
-http-response ^https?:\/\/lagh23ksapi\.cc/api/newstartad\.php script-path=https://github.com/lvyyyy12/Lolii-Unlock/raw/225723156fe1fe75d0a74191e654aa5bcd9ad7a0/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛去广告
-http-response ^https?:\/\/lagh23ksapi\.cc/api/userinfo\.php script-path=https://github.com/lvyyyy12/Lolii-Unlock/raw/225723156fe1fe75d0a74191e654aa5bcd9ad7a0/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛VIP解锁
+http-response ^https?:\/\/lagh23ksapi\.cc/api/newstartad\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛去广告
+http-response ^https?:\/\/lagh23ksapi\.cc/api/userinfo\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, timeout=10, tag=萝莉岛VIP解锁
 
 [MITM]
 hostname = lagh23ksapi.cc
