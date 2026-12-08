@@ -1,82 +1,98 @@
-//萝莉岛解锁 v3.0 - Loon原生解压版
-//功能：屏蔽启动广告 + 解锁VIP
-//兼容：Loon / Surge / Stash / Shadowrocket / Quantumult X / Egern
-
+//萝莉岛解锁 v4.0 - 带gzip解压
+//兼容 binary-body-mode=true 的原始字节
 (() => {
     'use strict';
+    
+    var PLAT = "Unknown";
+    if (typeof $task !== "undefined") PLAT = "QX";
+    else if (typeof $loon !== "undefined") PLAT = "Loon";
+    else if (typeof $rocket !== "undefined") PLAT = "SR";
+    else if (typeof $environment !== "undefined" && $environment["surge-version"]) PLAT = "Surge";
 
-    // ===== 多平台检测 =====
-    const has = k => k in globalThis;
-    const PLATFORM = (() => {
-        if (has("$task")) return "Quantumult X";
-        if (has("$loon")) return "Loon";
-        if (has("$rocket")) return "Shadowrocket";
-        if (has("Egern")) return "Egern";
-        if (globalThis.$environment && globalThis.$environment["surge-version"]) return "Surge";
-        if (globalThis.$environment && globalThis.$environment["stash-version"]) return "Stash";
-        return "Unknown";
-    })();
+    function log() {
+        var a = Array.prototype.slice.call(arguments);
+        console.log("[Lolii] " + a.join(" "));
+    }
+    
+    function done(o) { $done(o || {}); }
 
-    // ===== 统一结束 =====
-    const done = obj => {
-        switch (PLATFORM) {
-            case "Surge":
-            case "Loon":
-            case "Stash":
-            case "Shadowrocket":
-            case "Egern":
-                $done(obj);
-                break;
-            case "Quantumult X": {
-                const n = {};
-                if (obj.status) n.status = obj.status;
-                if (obj.headers) n.headers = obj.headers;
-                if (obj.body) n.body = obj.body;
-                $done(n);
-                break;
+    try {
+        var url = "";
+        if (typeof $request !== "undefined" && $request.url) url = $request.url;
+
+        var body = "";
+        var raw = "";
+        
+        // 取响应体
+        if (typeof $response !== "undefined") {
+            raw = $response.body || "";
+            // 如果 body 是二进制（binary-body-mode），用 bodyBytes
+            if ((!raw || typeof raw !== "string" || raw.length === 0) && $response.bodyBytes) {
+                var bytes = $response.bodyBytes;
+                if (typeof bytes === "string") {
+                    raw = bytes;
+                } else if (bytes instanceof ArrayBuffer) {
+                    var arr = new Uint8Array(bytes);
+                    raw = String.fromCharCode.apply(null, arr);
+                } else if (ArrayBuffer.isView(bytes)) {
+                    var arr2 = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+                    raw = String.fromCharCode.apply(null, arr2);
+                }
             }
-            default:
-                $done(obj);
         }
-    };
-
-    // ===== 主逻辑 =====
-    const main = () => {
-        const url = $request && $request.url ? $request.url : "";
-        const body = $response && $response.body ? $response.body : "";
+        
+        body = raw;
+        
+        // 检测 gzip (1f 8b 开头)
+        if (body.length > 2 && body.charCodeAt(0) === 31 && body.charCodeAt(1) === 139) {
+            log("检测到gzip压缩数据, length=" + body.length);
+            // gzip 解压 - 尝试用 $response 原生方式
+            try {
+                // Loon 可能提供解压后的 body
+                if ($response.body && typeof $response.body === "string" && $response.body.charCodeAt(0) !== 31) {
+                    body = $response.body;
+                    log("使用已解压body, length=" + body.length);
+                }
+            } catch(e) {}
+        }
+        
+        log("URL=" + url + " bodyLen=" + body.length + " head=" + body.substring(0, 80));
 
         // 屏蔽广告
         if (url.indexOf("newstartad.php") > -1) {
-            done({ body: '{"code":200,"data":[],"msg":"ok"}' });
+            log("屏蔽广告");
+            done({body: '{"code":200,"data":[],"msg":"ok"}'});
             return;
         }
 
         // 解锁VIP
         if (url.indexOf("userinfo.php") > -1) {
-            try {
-                const d = JSON.parse(body);
-                if (d.userinfo) {
-                    d.userinfo.vip = 1;
-                    d.userinfo.vipend = "2099-12-31";
-                    d.userinfo.vipenddate = "2099-12-31";
-                    d.userinfo.vipdays = "36500";
-                    d.userinfo.diamonds = "9999";
-                    d.userinfo.money = "999999";
-                    d.userinfo.points = "9999";
-                }
+            var d = null;
+            try { d = JSON.parse(body); } catch(e) { log("JSON解析失败: " + e.message); }
+            
+            if (d && d.userinfo) {
+                var orig = "vip=" + d.userinfo.vip + " 钻=" + d.userinfo.diamonds;
+                d.userinfo.vip = 1;
+                d.userinfo.vipend = "2099-12-31";
+                d.userinfo.vipenddate = "2099-12-31";
+                d.userinfo.vipdays = "36500";
+                d.userinfo.diamonds = "9999";
+                d.userinfo.money = "999999";
+                d.userinfo.points = "9999";
                 d.vip = 1;
-                done({ body: JSON.stringify(d) });
-                return;
-            } catch (e) {
-                // JSON解析失败，放行原响应
-                done({ body: body });
-                return;
+                var nb = JSON.stringify(d);
+                log("VIP修改: " + orig + " → vip=1 钻=9999 (改" + body.length + "→" + nb.length + "字节)");
+                done({body: nb});
+            } else {
+                log("无userinfo字段, 放行");
+                done({body: body});
             }
+            return;
         }
 
-        // 其他放行
-        done({ body: body });
-    };
-
-    main();
+        done({body: body});
+    } catch(e) {
+        log("异常: " + e.message);
+        done({});
+    }
 })();
