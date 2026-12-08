@@ -11,8 +11,8 @@
 LogLevel = select, "info", "off", "error", "warn", "debug", "all", tag=日志级别
 
 [Script]
-http-response ^https?:\/\/lagh23ksapi\.cc/api/newstartad\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, binary-body-mode=true, timeout=20, tag=萝莉岛去广告, argument=LogLevel={LogLevel}
-http-response ^https?:\/\/lagh23ksapi\.cc/api/userinfo\.php script-path=https://raw.githubusercontent.com/lvyyyy12/Lolii-Unlock/refs/heads/main/lolii_unlock.js, requires-body=true, binary-body-mode=true, timeout=20, tag=萝莉岛VIP解锁, argument=LogLevel={LogLevel}
+http-response ^https?:\/\/lagh23ksapi\.cc/api/newstartad\.php script-path=https://laptop-tqu3c5q9.tailc24f47.ts.net/lolii_unlock.js, requires-body=true, binary-body-mode=true, timeout=20, tag=萝莉岛去广告, argument=LogLevel={LogLevel}
+http-response ^https?:\/\/lagh23ksapi\.cc/api/userinfo\.php script-path=https://laptop-tqu3c5q9.tailc24f47.ts.net/lolii_unlock.js, requires-body=true, binary-body-mode=true, timeout=20, tag=萝莉岛VIP解锁, argument=LogLevel={LogLevel}
 
 [MitM]
 hostname = lagh23ksapi.cc
