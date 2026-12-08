@@ -1,5 +1,4 @@
-//萝莉岛解锁 v4.0 - 带gzip解压
-//兼容 binary-body-mode=true 的原始字节
+//萝莉岛解锁 v4.1 - 修复UTF-8解码
 (() => {
     'use strict';
     
@@ -16,44 +15,51 @@
     
     function done(o) { $done(o || {}); }
 
+    // 字节数组 → UTF-8 字符串
+    function bytesToStr(arr) {
+        if (typeof TextDecoder !== "undefined") {
+            try { return new TextDecoder("utf-8").decode(arr); } catch(e) {}
+        }
+        // fallback: 手动 UTF-8 解码
+        var s = "";
+        for (var i = 0; i < arr.length; ) {
+            var c = arr[i++];
+            if (c < 128) { s += String.fromCharCode(c); }
+            else if (c > 191 && c < 224) {
+                s += String.fromCharCode(((c & 31) << 6) | (arr[i++] & 63));
+            } else if (c > 239 && c < 365) {
+                var u = ((c & 7) << 18) | ((arr[i++] & 63) << 12) | ((arr[i++] & 63) << 6) | (arr[i++] & 63);
+                u -= 0x10000;
+                s += String.fromCharCode(0xD800 + (u >> 10), 0xDC00 + (u & 1023));
+            } else {
+                s += String.fromCharCode(((c & 15) << 12) | ((arr[i++] & 63) << 6) | (arr[i++] & 63));
+            }
+        }
+        return s;
+    }
+
     try {
         var url = "";
         if (typeof $request !== "undefined" && $request.url) url = $request.url;
 
         var body = "";
-        var raw = "";
         
-        // 取响应体
         if (typeof $response !== "undefined") {
-            raw = $response.body || "";
-            // 如果 body 是二进制（binary-body-mode），用 bodyBytes
-            if ((!raw || typeof raw !== "string" || raw.length === 0) && $response.bodyBytes) {
+            // 优先用 body（Loon 可能已解压）
+            if ($response.body && typeof $response.body === "string" && $response.body.length > 0) {
+                body = $response.body;
+            } else if ($response.bodyBytes) {
                 var bytes = $response.bodyBytes;
                 if (typeof bytes === "string") {
-                    raw = bytes;
-                } else if (bytes instanceof ArrayBuffer) {
-                    var arr = new Uint8Array(bytes);
-                    raw = String.fromCharCode.apply(null, arr);
-                } else if (ArrayBuffer.isView(bytes)) {
-                    var arr2 = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-                    raw = String.fromCharCode.apply(null, arr2);
+                    body = bytes;
+                } else {
+                    var arr;
+                    if (bytes instanceof ArrayBuffer) arr = new Uint8Array(bytes);
+                    else if (ArrayBuffer.isView(bytes)) arr = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+                    else arr = bytes;
+                    body = bytesToStr(arr);
                 }
             }
-        }
-        
-        body = raw;
-        
-        // 检测 gzip (1f 8b 开头)
-        if (body.length > 2 && body.charCodeAt(0) === 31 && body.charCodeAt(1) === 139) {
-            log("检测到gzip压缩数据, length=" + body.length);
-            // gzip 解压 - 尝试用 $response 原生方式
-            try {
-                // Loon 可能提供解压后的 body
-                if ($response.body && typeof $response.body === "string" && $response.body.charCodeAt(0) !== 31) {
-                    body = $response.body;
-                    log("使用已解压body, length=" + body.length);
-                }
-            } catch(e) {}
         }
         
         log("URL=" + url + " bodyLen=" + body.length + " head=" + body.substring(0, 80));
@@ -71,7 +77,7 @@
             try { d = JSON.parse(body); } catch(e) { log("JSON解析失败: " + e.message); }
             
             if (d && d.userinfo) {
-                var orig = "vip=" + d.userinfo.vip + " 钻=" + d.userinfo.diamonds;
+                var orig = "vip=" + d.userinfo.vip + " 钻=" + d.userinfo.diamonds + " 名=" + d.userinfo.name;
                 d.userinfo.vip = 1;
                 d.userinfo.vipend = "2099-12-31";
                 d.userinfo.vipenddate = "2099-12-31";
@@ -81,10 +87,10 @@
                 d.userinfo.points = "9999";
                 d.vip = 1;
                 var nb = JSON.stringify(d);
-                log("VIP修改: " + orig + " → vip=1 钻=9999 (改" + body.length + "→" + nb.length + "字节)");
+                log("VIP修改: " + orig + " → vip=1 钻=9999");
                 done({body: nb});
             } else {
-                log("无userinfo字段, 放行");
+                log("无userinfo, 放行");
                 done({body: body});
             }
             return;
